@@ -1,0 +1,28 @@
+
+<VirtualHost *:{{ apache_http_port }}>
+    ServerName {{ site_name }}
+
+    Redirect permanent / https://{{ site_name }}/
+</VirtualHost>
+
+<VirtualHost *:{{ apache_https_port }}>
+    ServerName {{ site_name }}
+
+    DocumentRoot {{ apache_document_root }}
+
+    SSLEngine on
+
+    SSLCertificateFile {{ apache_ssl_dir }}/{{ site_name }}.crt
+    SSLCertificateKeyFile {{ apache_ssl_dir }}/{{ site_name }}.key
+    SSLCertificateChainFile {{ apache_ssl_dir }}/ca-chain.crt
+
+    <Directory {{ apache_document_root }}>
+        Options -Indexes +FollowSymLinks
+        AllowOverride None
+        Require all granted
+    </Directory>
+
+    ErrorLog /var/log/httpd/{{ site_name }}-error.log
+    CustomLog /var/log/httpd/{{ site_name }}-access.log combined
+</VirtualHost>
+

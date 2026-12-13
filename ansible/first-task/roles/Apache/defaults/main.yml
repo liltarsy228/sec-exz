@@ -1,0 +1,14 @@
+---
+apache_package: httpd
+apache_ssl_package: mod_ssl
+
+apache_service: httpd
+
+apache_document_root: "/var/www/{{ site_name }}"
+
+apache_config_file: "{{ site_name }}.conf"
+
+apache_ssl_dir: "/etc/apache2/ssl/{{ site_name }}"
+
+apache_http_port: 80
+apache_https_port: 443
