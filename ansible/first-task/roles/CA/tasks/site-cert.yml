@@ -1,0 +1,51 @@
+
+---
+- name: Create Apache SSL directory
+  ansible.builtin.file:
+    path: "{{ apache_ssl_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Generate website private key
+  community.crypto.openssl_privatekey:
+    path: "{{ apache_ssl_dir }}/{{ site_name }}.key"
+    type: RSA
+    size: 2048
+    mode: '0600'
+
+- name: Generate website CSR
+  community.crypto.openssl_csr:
+    path: "{{ apache_ssl_dir }}/{{ site_name }}.csr"
+    privatekey_path: "{{ apache_ssl_dir }}/{{ site_name }}.key"
+    common_name: "{{ site_name }}"
+    subject_alt_name:
+      - "DNS:{{ site_name }}"
+    basic_constraints:
+      - CA:FALSE
+    key_usage:
+      - digitalSignature
+      - keyEncipherment
+    extended_key_usage:
+      - serverAuth
+
+- name: Sign website certificate with Intermediate CA
+  community.crypto.x509_certificate:
+    path: "{{ apache_ssl_dir }}/{{ site_name }}.crt"
+    csr_path: "{{ apache_ssl_dir }}/{{ site_name }}.csr"
+    provider: ownca
+    ownca_path: "{{ intermediate_ca_dir }}/certs/intermediate-ca.crt"
+    ownca_privatekey_path: "{{ intermediate_ca_dir }}/private/intermediate-ca.key"
+    ownca_not_after: "+{{ site_cert_days }}d"
+    mode: '0644'
+
+- name: Copy Intermediate CA certificate chain
+  ansible.builtin.copy:
+    src: "{{ intermediate_ca_dir }}/certs/intermediate-ca.crt"
+    dest: "{{ apache_ssl_dir }}/ca-chain.crt"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0644'
+

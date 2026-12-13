@@ -1,0 +1,45 @@
+
+---
+- name: Create Intermediate CA directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop:
+    - "{{ intermediate_ca_dir }}"
+    - "{{ intermediate_ca_dir }}/certs"
+    - "{{ intermediate_ca_dir }}/private"
+
+- name: Generate Intermediate CA private key
+  community.crypto.openssl_privatekey:
+    path: "{{ intermediate_ca_dir }}/private/intermediate-ca.key"
+    type: RSA
+    size: 4096
+    mode: '0600'
+
+- name: Generate Intermediate CA CSR
+  community.crypto.openssl_csr:
+    path: "{{ intermediate_ca_dir }}/intermediate-ca.csr"
+    privatekey_path: "{{ intermediate_ca_dir }}/private/intermediate-ca.key"
+    common_name: Intermediate CA
+    basic_constraints:
+      - CA:TRUE
+      - pathlen:0
+    basic_constraints_critical: true
+    key_usage:
+      - keyCertSign
+      - cRLSign
+    key_usage_critical: true
+
+- name: Sign Intermediate CA certificate with Root CA
+  community.crypto.x509_certificate:
+    path: "{{ intermediate_ca_dir }}/certs/intermediate-ca.crt"
+    csr_path: "{{ intermediate_ca_dir }}/intermediate-ca.csr"
+    provider: ownca
+    ownca_path: "{{ root_ca_dir }}/certs/root-ca.crt"
+    ownca_privatekey_path: "{{ root_ca_dir }}/private/root-ca.key"
+    ownca_not_after: "+{{ intermediate_ca_days }}d"
+    mode: '0644'
+

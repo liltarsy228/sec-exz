@@ -1,0 +1,9 @@
+- name: Configure Apache Web Server
+  hosts: webservers
+  become: true
+
+  vars:
+    site_name: srv-2.aitu.corp
+
+  roles:
+    - CA

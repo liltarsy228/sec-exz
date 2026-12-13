@@ -1,0 +1,12 @@
+site_name: srv-2.aitu.corp
+
+pki_dir: /etc/ssl/private/pki
+
+root_ca_dir: "{{ pki_dir }}/root"
+intermediate_ca_dir: "{{ pki_dir }}/intermediate"
+
+apache_ssl_dir: "/etc/apache2/ssl/{{ site_name }}"
+
+root_ca_days: 3650
+intermediate_ca_days: 1825
+site_cert_days: 825

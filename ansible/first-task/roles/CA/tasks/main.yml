@@ -1,0 +1,10 @@
+---
+- name: Configure Root CA
+  ansible.builtin.import_tasks: root-ca.yml
+
+- name: Configure Intermediate CA
+  ansible.builtin.import_tasks: intermediate-ca.yml
+
+- name: Generate and sign website certificate
+  ansible.builtin.import_tasks: site-cert.yml
+
