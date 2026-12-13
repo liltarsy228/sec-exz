@@ -2,11 +2,17 @@
 - name: Generate certificate on CA server
   hosts: ca_servers
   become: true
+  vars:
+    proxy_site_name: srv-1.aitu.corp
+    site_name: srv-2.aitu.corp
   roles:
     - certificate
 
 - name: Install and configure Nginx Reverse Proxy
   hosts: nginx_servers
   become: true
+  vars:
+    proxy_site_name: srv-1.aitu.corp
+    site_name: srv-2.aitu.corp
   roles:
     - nginx
