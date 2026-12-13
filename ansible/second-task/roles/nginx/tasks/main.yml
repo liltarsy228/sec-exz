@@ -1,4 +1,18 @@
 ---
+- name: Disable SELinux permanently
+  ansible.builtin.lineinfile:
+    path: /etc/selinux/config
+    regexp: '^SELINUX='
+    line: SELINUX=disabled
+    backup: true
+
+- name: Disable SELinux for the current session
+  ansible.builtin.command: setenforce 0
+  when:
+    - ansible_selinux.status == 'enabled'
+    - ansible_selinux.mode == 'enforcing'
+  changed_when: true
+
 - name: Install Nginx and Apache tools
   ansible.builtin.dnf:
     name:

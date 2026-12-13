@@ -18,7 +18,7 @@ server {
     auth_basic_user_file {{ nginx_auth_file }};
 
     location / {
-        proxy_pass http://{{ site_name }};
+        proxy_pass https://{{ site_name }};
 
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
