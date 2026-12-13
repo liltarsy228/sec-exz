@@ -1,0 +1,15 @@
+
+---
+pki_dir: /etc/ssl/private/pki
+
+root_ca_cert: "{{ pki_dir }}/root/certs/root-ca.crt"
+
+intermediate_ca_cert: "{{ pki_dir }}/intermediate/certs/intermediate-ca.crt"
+
+intermediate_ca_key: "{{ pki_dir }}/intermediate/private/intermediate-ca.key"
+
+certificate_days: 825
+
+ca_csr_dir: /tmp/nginx-pki
+
+fullchain_file: fullchain.crt

@@ -1,0 +1,7 @@
+
+---
+proxy_site_name: srv-1.aitu.corp
+
+site_name: srv-2.aitu.corp
+
+controller_pki_dir: /tmp/nginx-pki

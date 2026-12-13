@@ -1,0 +1,88 @@
+
+---
+- name: Create temporary PKI directory on CA
+  ansible.builtin.file:
+    path: "{{ ca_csr_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Create PKI directory on controller
+  ansible.builtin.file:
+    path: "{{ controller_pki_dir }}"
+    state: directory
+    mode: '0700'
+  delegate_to: localhost
+  become: false
+
+- name: Generate private key for Nginx
+  community.crypto.openssl_privatekey:
+    path: "{{ ca_csr_dir }}/{{ proxy_site_name }}.key"
+    type: RSA
+    size: 2048
+    mode: '0600'
+
+- name: Generate CSR for Nginx
+  community.crypto.openssl_csr:
+    path: "{{ ca_csr_dir }}/{{ proxy_site_name }}.csr"
+    privatekey_path: "{{ ca_csr_dir }}/{{ proxy_site_name }}.key"
+    common_name: "{{ proxy_site_name }}"
+    subject_alt_name:
+      - "DNS:{{ proxy_site_name }}"
+    basic_constraints:
+      - CA:FALSE
+    key_usage:
+      - digitalSignature
+      - keyEncipherment
+    extended_key_usage:
+      - serverAuth
+
+- name: Sign Nginx certificate with Intermediate CA
+  community.crypto.x509_certificate:
+    path: "{{ ca_csr_dir }}/{{ proxy_site_name }}.crt"
+    csr_path: "{{ ca_csr_dir }}/{{ proxy_site_name }}.csr"
+    provider: ownca
+    ownca_path: "{{ intermediate_ca_cert }}"
+    ownca_privatekey_path: "{{ intermediate_ca_key }}"
+    ownca_not_after: "+{{ certificate_days }}d"
+    mode: '0644'
+
+- name: Read Nginx certificate
+  ansible.builtin.slurp:
+    src: "{{ ca_csr_dir }}/{{ proxy_site_name }}.crt"
+  register: nginx_certificate_content
+
+- name: Read Intermediate CA certificate
+  ansible.builtin.slurp:
+    src: "{{ intermediate_ca_cert }}"
+  register: intermediate_ca_certificate_content
+
+- name: Create full certificate chain for Nginx
+  ansible.builtin.copy:
+    content: "{{ (nginx_certificate_content.content | b64decode) ~ (intermediate_ca_certificate_content.content | b64decode) }}"
+    dest: "{{ ca_csr_dir }}/{{ fullchain_file }}"
+    owner: root
+    group: root
+    mode: '0644'
+
+# Transfer files from CA to Ansible Controller
+
+- name: Fetch Nginx private key
+  ansible.builtin.fetch:
+    src: "{{ ca_csr_dir }}/{{ proxy_site_name }}.key"
+    dest: "{{ controller_pki_dir }}/{{ proxy_site_name }}.key"
+    flat: true
+
+- name: Fetch Nginx full certificate chain
+  ansible.builtin.fetch:
+    src: "{{ ca_csr_dir }}/{{ fullchain_file }}"
+    dest: "{{ controller_pki_dir }}/{{ fullchain_file }}"
+    flat: true
+
+- name: Fetch Root CA certificate
+  ansible.builtin.fetch:
+    src: "{{ root_ca_cert }}"
+    dest: "{{ controller_pki_dir }}/root-ca.crt"
+    flat: true
+

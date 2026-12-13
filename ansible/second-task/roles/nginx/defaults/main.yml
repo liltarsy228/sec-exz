@@ -1,0 +1,22 @@
+
+---
+nginx_ssl_dir: /etc/nginx/ssl
+
+nginx_private_key: "{{ nginx_ssl_dir }}/{{ proxy_site_name }}.key"
+
+nginx_fullchain: "{{ nginx_ssl_dir }}/fullchain.crt"
+
+nginx_package: nginx
+
+nginx_service: nginx
+
+nginx_config_file: "{{ proxy_site_name }}.conf"
+
+nginx_config_path: "/etc/nginx/conf.d/{{ nginx_config_file }}"
+
+nginx_auth_file: /etc/nginx/.htpasswd
+
+nginx_auth_user: admin
+
+nginx_auth_password: admin
+

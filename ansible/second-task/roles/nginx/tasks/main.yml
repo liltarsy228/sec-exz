@@ -1,0 +1,71 @@
+---
+- name: Install Nginx and Apache tools
+  ansible.builtin.dnf:
+    name:
+      - nginx
+      - httpd-tools
+    state: present
+
+- name: Create SSL directory
+  ansible.builtin.file:
+    path: "{{ nginx_ssl_dir }}"
+    state: directory
+    owner: root
+    group: nginx
+    mode: "0750"
+
+- name: Copy full certificate chain to Nginx
+  ansible.builtin.copy:
+    src: "{{ controller_pki_dir }}/fullchain.crt"
+    dest: "{{ nginx_fullchain }}"
+    owner: root
+    group: nginx
+    mode: "0644"
+
+- name: Copy site private key to Nginx
+  ansible.builtin.copy:
+    src: "{{ controller_pki_dir }}/{{ proxy_site_name }}.key"
+    dest: "{{ nginx_private_key }}"
+    owner: root
+    group: nginx
+    mode: "0600"
+
+- name: Copy Root CA certificate to Controller
+  ansible.builtin.copy:
+    src: "{{ controller_pki_dir }}/root-ca.crt"
+    dest: /etc/pki/ca-trust/source/anchors/root-ca.crt
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Update CA trust
+
+- name: Create Basic Auth password file
+  ansible.builtin.command:
+    cmd: "htpasswd -b -c {{ nginx_auth_file }} {{ nginx_auth_user }} {{ nginx_auth_password }}"
+    creates: "{{ nginx_auth_file }}"
+
+- name: Set permissions on Basic Auth file
+  ansible.builtin.file:
+    path: "{{ nginx_auth_file }}"
+    owner: root
+    group: nginx
+    mode: "0640"
+
+- name: Configure Nginx Reverse Proxy
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ nginx_config_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Test Nginx configuration
+  ansible.builtin.command: nginx -t
+  changed_when: false
+
+- name: Enable and start Nginx
+  ansible.builtin.service:
+    name: "{{ nginx_service }}"
+    state: started
+    enabled: true
