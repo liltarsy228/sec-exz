@@ -2,13 +2,17 @@
 apache_package: httpd
 apache_ssl_package: mod_ssl
 
-apache_service: httpd
+apache_service: "{{ 'httpd2' if ansible_pkg_mgr == 'apt' else 'httpd' }}"
 
 apache_document_root: "/var/www/{{ site_name }}"
 
 apache_config_file: "{{ site_name }}.conf"
 
-apache_ssl_dir: "/etc/apache2/ssl/{{ site_name }}"
+apache_config_path: "{{ '/etc/httpd2/conf/sites-enabled/' ~ apache_config_file if ansible_pkg_mgr == 'apt' else '/etc/httpd/conf.d/' ~ apache_config_file }}"
+
+apache_ssl_dir: "{{ '/etc/httpd2/ssl/' ~ site_name if ansible_pkg_mgr == 'apt' else '/etc/httpd/ssl/' ~ site_name }}"
+
+apache_log_dir: "{{ '/var/log/httpd2' if ansible_pkg_mgr == 'apt' else '/var/log/httpd' }}"
 
 apache_http_port: 80
 apache_https_port: 443

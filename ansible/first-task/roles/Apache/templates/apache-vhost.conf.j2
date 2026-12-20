@@ -22,7 +22,7 @@
         Require all granted
     </Directory>
 
-    ErrorLog /var/log/httpd/{{ site_name }}-error.log
-    CustomLog /var/log/httpd/{{ site_name }}-access.log combined
+    ErrorLog {{ apache_log_dir }}/{{ site_name }}-error.log
+    CustomLog {{ apache_log_dir }}/{{ site_name }}-access.log combined
 </VirtualHost>
 

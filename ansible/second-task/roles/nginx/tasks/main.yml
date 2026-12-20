@@ -5,10 +5,13 @@
     regexp: '^SELINUX='
     line: SELINUX=disabled
     backup: true
+  when: ansible_pkg_mgr == 'dnf'
 
 - name: Disable SELinux for the current session
   ansible.builtin.command: setenforce 0
   when:
+    - ansible_pkg_mgr == 'dnf'
+    - ansible_selinux is defined
     - ansible_selinux.status == 'enabled'
     - ansible_selinux.mode == 'enforcing'
   changed_when: true
@@ -19,6 +22,16 @@
       - nginx
       - httpd-tools
     state: present
+  when: ansible_pkg_mgr == 'dnf'
+
+- name: Install Nginx and Apache tools on ALT Linux
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - apache2
+    state: present
+    update_cache: true
+  when: ansible_pkg_mgr == 'apt'
 
 - name: Create SSL directory
   ansible.builtin.file:
@@ -53,6 +66,18 @@
     mode: "0644"
   become: true
   notify: Update CA trust
+  when: ansible_pkg_mgr == 'dnf'
+
+- name: Copy Root CA certificate to ALT Linux trust store
+  ansible.builtin.copy:
+    src: "{{ controller_pki_dir }}/root-ca.crt"
+    dest: /etc/pki/ca-trust/source/anchors/root-ca.crt
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Update CA trust
+  when: ansible_pkg_mgr == 'apt'
 
 - name: Create Basic Auth password file
   ansible.builtin.command:
@@ -73,6 +98,13 @@
     owner: root
     group: root
     mode: "0644"
+
+- name: Enable Nginx site on ALT Linux
+  ansible.builtin.file:
+    src: "{{ nginx_config_path }}"
+    dest: "/etc/nginx/sites-enabled.d/{{ nginx_config_file }}"
+    state: link
+  when: ansible_pkg_mgr == 'apt'
 
 - name: Test Nginx configuration
   ansible.builtin.command: nginx -t

@@ -6,6 +6,16 @@
       - "{{ apache_package }}"
       - "{{ apache_ssl_package }}"
     state: present
+  when: ansible_pkg_mgr == 'dnf'
+
+- name: Install Apache and SSL packages on ALT Linux
+  ansible.builtin.apt:
+    name:
+      - apache2
+      - apache2-mod_ssl
+    state: present
+    update_cache: true
+  when: ansible_pkg_mgr == 'apt'
 
 - name: Disable SELinux permanently
   ansible.builtin.lineinfile:
@@ -13,10 +23,13 @@
     regexp: '^SELINUX='
     line: SELINUX=disabled
     backup: true
+  when: ansible_pkg_mgr == 'dnf'
 
 - name: Disable SELinux for the current session
   ansible.builtin.command: setenforce 0
   when:
+    - ansible_pkg_mgr == 'dnf'
+    - ansible_selinux is defined
     - ansible_selinux.status == 'enabled'
     - ansible_selinux.mode == 'enforcing'
   changed_when: true
@@ -41,7 +54,7 @@
 - name: Deploy Apache VirtualHost configuration
   ansible.builtin.template:
     src: apache-vhost.conf.j2
-    dest: "/etc/httpd/conf.d/{{ apache_config_file }}"
+    dest: "{{ apache_config_path }}"
     owner: root
     group: root
     mode: '0644'
