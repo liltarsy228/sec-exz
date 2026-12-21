@@ -16,6 +16,20 @@
     state: present
   when: ansible_pkg_mgr == 'apt_rpm'
 
+- name: Enable Apache SSL module on ALT Linux
+  ansible.builtin.command: a2enmod ssl
+  register: apache_ssl_module_enable
+  changed_when: "'already enabled' not in (apache_ssl_module_enable.stdout | lower)"
+  notify: Restart Apache
+  when: ansible_pkg_mgr == 'apt_rpm'
+
+- name: Enable Apache HTTPS port on ALT Linux
+  ansible.builtin.command: a2enport https
+  register: apache_https_port_enable
+  changed_when: "'already enabled' not in (apache_https_port_enable.stdout | lower)"
+  notify: Restart Apache
+  when: ansible_pkg_mgr == 'apt_rpm'
+
 - name: Disable SELinux permanently
   ansible.builtin.lineinfile:
     path: /etc/selinux/config
@@ -57,6 +71,7 @@
     owner: root
     group: root
     mode: '0644'
+  notify: Restart Apache
 
 - name: Enable and start Apache
   ansible.builtin.service:
