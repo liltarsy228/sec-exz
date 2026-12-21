@@ -2,3 +2,8 @@
   ansible.builtin.command:
     cmd: update-ca-trust
   become: true
+
+- name: Restart Nginx
+  ansible.builtin.service:
+    name: "{{ nginx_service }}"
+    state: restarted
