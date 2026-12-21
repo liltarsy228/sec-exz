@@ -12,7 +12,7 @@ nginx_service: nginx
 
 nginx_config_file: "{{ proxy_site_name }}.conf"
 
-nginx_config_path: "{{ '/etc/nginx/sites-available.d/' ~ nginx_config_file if ansible_pkg_mgr == 'apt' else '/etc/nginx/conf.d/' ~ nginx_config_file }}"
+nginx_config_path: "{{ '/etc/nginx/sites-available.d/' ~ nginx_config_file if ansible_pkg_mgr == 'apt_rpm' else '/etc/nginx/conf.d/' ~ nginx_config_file }}"
 
 nginx_auth_file: /etc/nginx/.htpasswd
 

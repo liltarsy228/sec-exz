@@ -25,13 +25,12 @@
   when: ansible_pkg_mgr == 'dnf'
 
 - name: Install Nginx and Apache tools on ALT Linux
-  ansible.builtin.apt:
-    name:
+  ansible.builtin.apt_rpm:
+    package:
       - nginx
       - apache2
     state: present
-    update_cache: true
-  when: ansible_pkg_mgr == 'apt'
+  when: ansible_pkg_mgr == 'apt_rpm'
 
 - name: Create SSL directory
   ansible.builtin.file:
@@ -77,7 +76,7 @@
     mode: "0644"
   become: true
   notify: Update CA trust
-  when: ansible_pkg_mgr == 'apt'
+  when: ansible_pkg_mgr == 'apt_rpm'
 
 - name: Create Basic Auth password file
   ansible.builtin.command:
@@ -104,7 +103,7 @@
     src: "{{ nginx_config_path }}"
     dest: "/etc/nginx/sites-enabled.d/{{ nginx_config_file }}"
     state: link
-  when: ansible_pkg_mgr == 'apt'
+  when: ansible_pkg_mgr == 'apt_rpm'
 
 - name: Test Nginx configuration
   ansible.builtin.command: nginx -t

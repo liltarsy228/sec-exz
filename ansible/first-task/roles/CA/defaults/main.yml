@@ -5,7 +5,7 @@ pki_dir: /etc/ssl/private/pki
 root_ca_dir: "{{ pki_dir }}/root"
 intermediate_ca_dir: "{{ pki_dir }}/intermediate"
 
-apache_ssl_dir: "{{ '/etc/httpd2/ssl/' ~ site_name if ansible_pkg_mgr == 'apt' else '/etc/httpd/ssl/' ~ site_name }}"
+apache_ssl_dir: "{{ '/etc/httpd2/ssl/' ~ site_name if ansible_pkg_mgr == 'apt_rpm' else '/etc/httpd/ssl/' ~ site_name }}"
 
 root_ca_days: 3650
 intermediate_ca_days: 1825

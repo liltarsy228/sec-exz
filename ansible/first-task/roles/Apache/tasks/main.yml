@@ -9,13 +9,12 @@
   when: ansible_pkg_mgr == 'dnf'
 
 - name: Install Apache and SSL packages on ALT Linux
-  ansible.builtin.apt:
-    name:
+  ansible.builtin.apt_rpm:
+    package:
       - apache2
       - apache2-mod_ssl
     state: present
-    update_cache: true
-  when: ansible_pkg_mgr == 'apt'
+  when: ansible_pkg_mgr == 'apt_rpm'
 
 - name: Disable SELinux permanently
   ansible.builtin.lineinfile:
