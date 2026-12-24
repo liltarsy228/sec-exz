@@ -1,0 +1,114 @@
+Если кто-то устал переписывать все в консоль проксмокса, то вот: https://gist.github.com/amunchet/4cfaf0274f3d238946f9f8f94fa9ee02
+Это js скрипт для https://www.tampermonkey.net/index.php?ext=dhdg&updated=true&version=5.5.0
+
+1. Ставите расширение https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo
+2. В  chrome://extensions включаете режим разработчика (1 скрин)
+3. В свойствах расширения разрешаете пользовательские сккрипты
+4. С гита https://gist.github.com/amunchet/4cfaf0274f3d238946f9f8f94fa9ee02 нажимаете RAW - он перекидывает в расширение, добавляете скрипт и ВУАЛЯ, можете через ПКМ в VNC вставлять текст
+
+
+Экзамен
+root 123
+user 123
+Домен aitu.corp
+Сервер 1: srv-1.aitu.corp, 172.28.X.5
+Сервер 2: aitu.corp, 172.28.X.10
+Сеть: 172.28.X.0/24 (адаптируется во время экзамена)
+Nginx: admin admin
+ 
+Обязательно. Настройка сети
+1) Установка имен с помощью hostnamectl (на 1 сервере – srv-1, на втором – srv-2):
+hostnamectl set-hostname srv-1.aitu.corp
+hostnamectl set-hostname srv-2.aitu.corp
+2) установка ip адресов и DNS (если сеть не работает и на машину не выдался адрес по DHCP):
+- проверить статус службы NetworkManager :
+systemctl status NetworkManager
+- С помощью nmtui, на каждом сервере, задайте параметры:
+Configuration: manual
+Address: 172.28.X.X/24
+DNS servers: 8.8.8.8
+Search domains: aitu.corp
+- Активируйте интерфейс
+ 
+Задание 1. CA + Apache
+Действия от пользователя root на srv-1 и srv-2
+1) На каждом сервере, в файл /etc/hosts, необходимо внести соответствия имени –IP 
+echo 172.28.X.5 srv-1.aitu.corp >> /etc/hosts
+echo 172.28.X.10 srv-2.aitu.corp >> /etc/hosts
+
+Действия от пользователя root на srv-1 и srv-2:
+1) На srv-1 установить ansible:
+apt-get update -y && apt-get install ansible -y
+
+Действия от пользователя user на srv-1:
+2) НЕ ОТ ROOT, ROOT нельзя SHH. На srv-1, от пользователя, от чьего имени будут выполняться в последующем ansible-плейбуки, необходимо сгенерировать ssh-ключ и передать его на сервера-клиенты (на сам srv-1 и srv-2):
+su - user
+ssh-keygen
+ssh-copy-id user@srv-1.aitu.corp
+ssh-copy-id user@srv-2.aitu.corp
+
+Действия от пользователя root на srv-1 и srv-2:
+3) На каждой машине необходимо выдать права на sudo без пароля для пользователя user (от которого будут выполняться плейбуки):
+gpasswd -a user wheel
+echo 'user ALL=(ALL:ALL) NOPASSWD: ALL' |  tee /etc/sudoers.d/user
+4) Установить git:
+apt-get install git
+
+Действия от пользователя user  на srv-1 и srv-2:
+5) Перед запуском политики установите необходимые ansible модули от мени пользователя, который будет запускать плейбуки (на обоих серверах). Проверьте версию ansible:
+ansible --version
+Для Ansible 2.9.27 установите совместимую версию community.crypto:
+ansible-galaxy collection install community.crypto:2.26.5 --force
+
+
+Действия от пользователя user  на srv-1:
+6) Скопируйте репозиторий с заданием:
+git clone https://github.com/liltarsy228/sec-exz.git
+cd sec-exz/ansible
+7) В файле first-task/inventory.ini необходимо поменять в [webservers] сервер, на котором будет установлен CA и Apache (srv-2, в /etc/hosts прописано днс имя srv-2.ait.corpт), пример:
+[webservers]
+srv-2 ansible_host=srv-2.aitu.corp
+8) В файле first-task/playbook.yml проверить, что dns имя, по которому будет открываться сайт на apache указывает на srv-2:
+  vars:
+    site_name: srv-2.aitu.corp
+9) Выполнить playbook от имени пользователя, ключи от которого перекинуты в шаге 2:
+ansible-playbook -i first-task/inventory.ini first-task/playbook.yml
+10) Проверьте, что сайт открывается по полному доменному имени srv-2 (https://srv-2.aitu.corp):
+curl -k https://srv-2.aitu.corp
+ 
+
+Задание 2. Nginx
+! Обязательно должно быть выполнено задание 2 – т.к. там развертывается CA
+
+Действия от пользователя user на srv-1:
+1) Скопируйте репозиторий с заданием:
+git clone https://github.com/liltarsy228/sec-exz.git
+cd sec-exz/ansible
+2) В файле second-task/inventory.ini необходимо поменять в [ca_servers] сервер, на котором был установлен CA и Apache (srv-2, в /etc/hosts прописано днс имя srv-2.aitu.corp), пример:
+[ca_servers]
+srv-2 ansible_host=srv-2.aitu.corp
+3) В файле second-task/inventory.ini необходимо поменять в [nginx_servers] сервер, на котором будет установлен Nginx (srv-1, в /etc/hosts прописано днс имя srv-1.ait.corp), пример:
+[nginx_servers]
+srv-1 ansible_host=srv-1.aitu.corp
+4) В файле second-task/playbook.yml проверьте переменные (proxy_site_name должен указывать на сервер с Nginx – srv-1.aitu.corp, а site_name на сервер с Apache – srv-2.aitu.corp):
+  vars:
+    proxy_site_name: srv-1.aitu.corp
+    site_name: srv-2.aitu.corp 
+5) Выполнить playbook от имени пользователя, ключи от которого перекинуты в шаге 2:
+ansible-playbook -i second-task/inventory.ini second-task/playbook.yml
+6) Проверьте, что сайт открывается по полному доменному имени srv-1 (https://srv-1.aitu.corp) и запрашивает пароль (admin admin) или пишет authorization required:
+curl https://srv-1.aitu.corp
+ 
+ 
+Задание 3. Atop
+Действия от пользователя root на srv-1:
+1) Установка пакета atop:
+apt-get install atop -y 
+2) В конфигурационном файле  /etc/sysconfig/atop необходимо указать путь до лог-файла и интервал сохранения состояния (в секундах, 420 = 7 минут):
+LOGPATH=/var/log/atop
+LOGINTERVAL=420
+3) Запустите atop с «постоянным мониторингом»:
+systemctl enable --now atop
+4) Просмотреть состояние сервера можно с помощью утилиты atop с указанием журнала событий:
+atop -r /var/log/atop/atop…
+Подробная информация предоставлена на сайте рttps://firstvds.ru/technology/statistika-nagruzki-na-server-atop
